@@ -14,6 +14,7 @@ class MigrateBaseSectionsActionEntryPoint(ActionEntryPoint):
 
         from basesection_migration.actions.activities import (
             cleanup,
+            create_reference_regex_catalog,
             find_referencing_entries,
             find_v1_entries,
             fix_reference_paths,
@@ -35,6 +36,7 @@ class MigrateBaseSectionsActionEntryPoint(ActionEntryPoint):
             activities=[
                 validate_input,
                 find_v1_entries,
+                create_reference_regex_catalog,
                 find_referencing_entries,
                 transform_entry,
                 write_transformed_entries,

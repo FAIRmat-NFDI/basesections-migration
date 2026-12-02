@@ -22,6 +22,7 @@ from basesection_migration.actions.models import (
 with workflow.unsafe.imports_passed_through():
     from basesection_migration.actions.activities import (
         cleanup,
+        create_reference_regex_catalog,
         find_referencing_entries,
         find_v1_entries,
         fix_reference_paths,
@@ -76,10 +77,18 @@ class TransformUploadWorkflow:
 
 @workflow.defn
 class TransformReferencesWorkflow:
-    """Find source entries and repair their references in one activity."""
+    """Prepare a reference catalog, discover sources, and repair their references."""
 
     @workflow.run
-    async def run(self, data: TransformReferencesInput) -> None:
+    async def run(self, data: TransformReferencesInput) -> str:
+        """Return the reference regex catalog path for cleanup by the parent."""
+        reference_regex_catalog_path = await workflow.execute_activity(
+            create_reference_regex_catalog,
+            data.transformed_entries_path,
+            start_to_close_timeout=timedelta(minutes=5),
+            retry_policy=NO_RETRY,
+        )
+
         source_entries = await workflow.execute_activity(
             find_referencing_entries,
             FindReferencingEntriesInput(
@@ -96,10 +105,13 @@ class TransformReferencesWorkflow:
                 FixReferencePathsInput(
                     source_entries=source_entries,
                     transformed_entries_path=data.transformed_entries_path,
+                    reference_regex_catalog_path=reference_regex_catalog_path,
                 ),
                 start_to_close_timeout=timedelta(hours=2),
                 retry_policy=NO_RETRY,
             )
+
+        return reference_regex_catalog_path
 
 
 @workflow.defn
@@ -158,8 +170,9 @@ class MigrateBaseSectionsWorkflow:
             retry_policy=NO_RETRY,
         )
 
+        artifact_paths = [transformed_entries_path]
         if transformed_entry_m_defs:
-            await workflow.execute_child_workflow(
+            reference_regex_catalog_path = await workflow.execute_child_workflow(
                 TransformReferencesWorkflow.run,
                 TransformReferencesInput(
                     user_id=data.user_id,
@@ -169,6 +182,7 @@ class MigrateBaseSectionsWorkflow:
                 parent_close_policy=workflow.ParentClosePolicy.TERMINATE,
                 retry_policy=NO_RETRY,
             )
+            artifact_paths.append(reference_regex_catalog_path)
 
         report_path = await workflow.execute_activity(
             write_report,
@@ -188,7 +202,7 @@ class MigrateBaseSectionsWorkflow:
 
         await workflow.execute_activity(
             cleanup,
-            [transformed_entries_path],
+            artifact_paths,
             start_to_close_timeout=timedelta(minutes=5),
             retry_policy=NO_RETRY,
         )

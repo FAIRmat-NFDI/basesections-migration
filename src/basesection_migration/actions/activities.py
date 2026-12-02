@@ -185,8 +185,22 @@ def write_transformed_entries(data: dict[str, str]) -> str:
     return output_path.as_posix()
 
 
+@activity.defn
+def create_reference_regex_catalog(transformed_entries_path: str) -> str:
+    """Placeholder for creating a reference regex catalog and returning its path.
+
+    The future implementation will save the catalog alongside
+    ``transformed_entries_path``. Raises ``NotImplementedError`` until implemented.
+    """
+    raise NotImplementedError(
+        'Reference regex catalog creation is not implemented yet.'
+    )
+
+
 def _fix_reference_paths_for_entry(
-    source_entry: EntryRef, transformed_entries_path: str
+    source_entry: EntryRef,
+    transformed_entries_path: str,
+    reference_regex_catalog_path: str,
 ) -> None:
     """Placeholder for repairing references in one source archive."""
     raise NotImplementedError('Reference path repair is not implemented yet.')
@@ -199,11 +213,16 @@ def fix_reference_paths(data: FixReferencePathsInput) -> None:
     ``source_entries`` includes resolved mainfile paths. Process entries in order,
     continuing after individual failures. ``transformed_entries_path`` points to a
     JSON ``dict[str, str]`` mapping transformed entry IDs to their original,
-    pre-migration ``data.m_def`` values.
+    pre-migration ``data.m_def`` values. ``reference_regex_catalog_path`` points to
+    the JSON catalog of reference path regex patterns and replacements.
     """
     for entry in data.source_entries:
         try:
-            _fix_reference_paths_for_entry(entry, data.transformed_entries_path)
+            _fix_reference_paths_for_entry(
+                entry,
+                data.transformed_entries_path,
+                data.reference_regex_catalog_path,
+            )
         except Exception:
             pass
 

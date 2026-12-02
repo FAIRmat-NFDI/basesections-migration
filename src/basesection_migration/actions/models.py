@@ -49,6 +49,10 @@ class FixReferencePathsInput(BaseModel):
         description='Path to a JSON mapping from transformed entry IDs to their '
         'original, pre-migration data.m_def values.'
     )
+    reference_regex_catalog_path: str = Field(
+        description='Path to a JSON catalog of reference path regex patterns and '
+        'replacements, grouped by base section and rule.'
+    )
 
 
 class TransformReferencesInput(FindReferencingEntriesInput):
