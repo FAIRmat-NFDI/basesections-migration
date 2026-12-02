@@ -111,6 +111,7 @@ def test_parent_cleans_artifacts_only_on_success(
 
     events = []
     mapping_paths = []
+    catalog_path = str(tmp_path / 'reference_regex_catalog.json')
 
     async def execute(activity, argument, **kwargs):
         events.append(activity.__name__)
@@ -133,7 +134,10 @@ def test_parent_cleans_artifacts_only_on_success(
                 raise RuntimeError('Report failed')
             return activity(argument)
         if activity is activities.cleanup:
-            assert argument == [str(mapping_paths[0])]
+            assert argument == [
+                str(mapping_paths[0]),
+                *([catalog_path] if upload_ids else []),
+            ]
             return activity(argument)
         raise AssertionError(f'Unexpected activity: {activity.__name__}')
 
@@ -144,7 +148,7 @@ def test_parent_cleans_artifacts_only_on_success(
                 'transformed_entries_path': str(mapping_paths[0]),
             }
             events.append('references')
-            return None
+            return catalog_path
         assert workflow is workflows.TransformUploadWorkflow.run
         assert argument.entries == [
             entry for entry in found if entry.upload_id == argument.target_upload_id
