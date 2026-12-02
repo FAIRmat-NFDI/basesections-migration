@@ -5,6 +5,20 @@ from datetime import timedelta
 from temporalio import workflow
 from temporalio.common import RetryPolicy
 
+from basesection_migration.actions.models import (
+    FindEntriesInput,
+    FindReferencingEntriesInput,
+    FixReferencePathsInput,
+    MigrationActionInput,
+    MigrationActionOutput,
+    MigrationEntry,
+    ReportInput,
+    TransformEntryResult,
+    TransformReferencesInput,
+    TransformUploadInput,
+    TransformUploadResult,
+)
+
 with workflow.unsafe.imports_passed_through():
     from basesection_migration.actions.activities import (
         cleanup,
@@ -16,20 +30,6 @@ with workflow.unsafe.imports_passed_through():
         write_report,
         write_transformed_entries,
     )
-    from basesection_migration.actions.models import (
-        FindEntriesInput,
-        FindReferencingEntriesInput,
-        FixReferencePathsInput,
-        MigrationActionInput,
-        MigrationActionOutput,
-        MigrationEntry,
-        ReportInput,
-        TransformEntryResult,
-        TransformReferencesInput,
-        TransformUploadInput,
-        TransformUploadResult,
-    )
-
 
 NO_RETRY = RetryPolicy(maximum_attempts=1)
 
