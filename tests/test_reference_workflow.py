@@ -13,6 +13,8 @@ from basesection_migration.actions.models import (
     TransformReferencesInput,
 )
 
+CATALOG_PATH = '/actions/migration/artifacts/reference_regex_catalog.json'
+
 
 @pytest.fixture
 def data():
@@ -42,18 +44,22 @@ def test_child_schedules_one_repair_activity(data, monkeypatch, source_specs):
         )
         for entry_id, upload_id in source_specs
     ]
-    execute_activity = AsyncMock(side_effect=[sources, None])
+    execute_activity = AsyncMock(side_effect=[CATALOG_PATH, sources, None])
     monkeypatch.setattr(workflows.workflow, 'execute_activity', execute_activity)
 
-    asyncio.run(workflows.TransformReferencesWorkflow().run(data))
+    result = asyncio.run(workflows.TransformReferencesWorkflow().run(data))
 
     expected_calls = [
+        (
+            activities.create_reference_regex_catalog,
+            data.transformed_entries_path,
+        ),
         (
             activities.find_referencing_entries,
             FindReferencingEntriesInput(
                 user_id='admin', transformed_entries_path=data.transformed_entries_path
             ),
-        )
+        ),
     ]
     if sources:
         expected_calls.append(
@@ -62,10 +68,12 @@ def test_child_schedules_one_repair_activity(data, monkeypatch, source_specs):
                 FixReferencePathsInput(
                     source_entries=sources,
                     transformed_entries_path=data.transformed_entries_path,
+                    reference_regex_catalog_path=CATALOG_PATH,
                 ),
             )
         )
     assert [call.args for call in execute_activity.await_args_list] == expected_calls
+    assert result == CATALOG_PATH
 
 
 def test_activity_continues_after_reference_repair_failure(data, monkeypatch):
@@ -89,9 +97,10 @@ def test_activity_continues_after_reference_repair_failure(data, monkeypatch):
         FixReferencePathsInput(
             source_entries=sources,
             transformed_entries_path=data.transformed_entries_path,
+            reference_regex_catalog_path=CATALOG_PATH,
         )
     )
 
     assert [call.args for call in repair.call_args_list] == [
-        (entry, data.transformed_entries_path) for entry in sources
+        (entry, data.transformed_entries_path, CATALOG_PATH) for entry in sources
     ]
